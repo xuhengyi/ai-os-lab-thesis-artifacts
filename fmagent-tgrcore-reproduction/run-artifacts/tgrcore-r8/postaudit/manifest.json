@@ -1,0 +1,7 @@
+{
+  "schema": "codex-fmstyle-postaudit/v1",
+  "finding_count": 135,
+  "batch_size": 10,
+  "batch_count": 14,
+  "no_benchmark_input": true
+}

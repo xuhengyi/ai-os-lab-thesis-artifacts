@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+
+.venv/
+.env
+PRIVATE_REFERENCE.md
+
+.promptfoo/
+logs/
+eval/results/
+data/
+notebooks/

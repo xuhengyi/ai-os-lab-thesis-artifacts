@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.log
+*.tmp
+target/
+artifacts/
+server-results/
+tg-rcore-tutorial-worktree/
+repro/
+

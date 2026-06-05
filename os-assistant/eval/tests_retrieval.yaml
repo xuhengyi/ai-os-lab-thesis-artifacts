@@ -1,0 +1,88 @@
+- vars:
+    query: syscall 分发为什么必须从 a7 读取 ID、从 a0..a5 收集参数
+    expected_source: protected_control
+    target_experiment: protected-control
+    reference_answer: 受保护控制流实验要求 UserEnvCall 路径遵守 syscall ABI，读取 a7 作为 syscall ID，收集 a0..a5 作为参数，并在返回用户态前写回 a0 和推进 PC。
+- vars:
+    query: SCHED_YIELD 为什么不能只写回返回值
+    expected_source: task_switch
+    target_experiment: task-switch
+    reference_answer: 任务切换实验要求把 yield 看成一次调度事件；除了写回返回值和推进 PC，还必须切到下一个可运行任务。
+- vars:
+    query: 用户地址空间里的 portal 映射为什么是最小执行环境的一部分
+    expected_source: vmspace
+    target_experiment: vmspace
+    reference_answer: vmspace 实验要求在用户地址空间中显式复制 portal 叶子页表项，否则用户态进入和 trap 返回链路无法成立。
+- vars:
+    query: shell 读 stdin 没有输入时为什么不能直接返回 0
+    expected_source: procflow
+    target_experiment: procflow
+    reference_answer: 进程控制实验要求 STDIN 在没有输入时阻塞等待，而不是把空读结果当成正常返回。
+- vars:
+    query: waittid 的阻塞与唤醒语义应该去看哪里
+    expected_source: concurrency
+    target_experiment: concurrency
+    reference_answer: 并发实验中 waittid 要登记等待方、返回 BLOCKED_RETURN，并在目标线程退出后唤醒等待方。
+- vars:
+    query: 为什么每个进程都像独占自己的内存世界
+    expected_source: teaching_memory_virtualization
+    reference_answer: 内存虚拟化教学 spec 会解释地址空间如何为每个执行实体提供独立视图，并把虚拟地址与物理布局隔离开。
+- vars:
+    query: 程序为什么能被暂停后再从刚才的位置继续运行
+    expected_source: teaching_cpu_virtualization
+    reference_answer: 处理器虚拟化教学 spec 会解释执行上下文为何能保存并恢复继续执行所需的最小状态。
+- vars:
+    query: waittid 失败时应该去代码里的哪个机制找原因
+    expected_source: concurrency
+    target_experiment: concurrency
+    reference_answer: 应优先命中 concurrency 实验代码与相关 tests，而不是泛泛的教学说明，因为问题落在 waittid_waiters 和调度器阻塞路径。
+- vars:
+    query: from_elf 缺 portal 映射应该去哪个函数或模块看
+    expected_source: vmspace
+    target_experiment: vmspace
+    reference_answer: 应优先命中 vmspace 实验工作区的 workspace/ch6/src/main.rs 和上游 kernel-vm 相关实现，而不是无关章节。
+- vars:
+    query: shell 交互异常扩容和 console_getchar 空读有关吗
+    expected_source: procflow
+    target_experiment: procflow
+    reference_answer: 应优先命中 procflow 实验工作区的 stdin read 路径与相关说明，因为问题直接落在 console_getchar 空读处理。
+- vars:
+    query: trap return 前为什么必须推进 sepc
+    expected_source: protected_control
+    target_experiment: protected-control
+    reference_answer: 受保护控制流相关 spec 与实现会说明，syscall/trap 返回用户态前必须把保存的用户 PC 前移，否则会重复执行同一条 ecall。
+- vars:
+    query: console_getchar 空读为什么不能直接当 EOF
+    expected_source: procflow
+    target_experiment: procflow
+    reference_answer: 进程控制实验里的 shell/stdin 路径会解释，console_getchar 的空读结果不能直接当 EOF 或普通字符，而应等待真实输入或走阻塞语义。
+- vars:
+    query: from_elf 缺 portal 映射应该优先看 workspace 还是 spec
+    expected_source: vmspace
+    target_experiment: vmspace
+    reference_answer: 应优先命中 vmspace 实验的 workspace from_elf 实现与相关 spec，因为问题直接落在 portal 映射如何补进用户地址空间。
+- vars:
+    query: 为什么陷入内核后返回用户态前必须把 sepc 指到下一条指令
+    expected_source: protected_control
+    target_experiment: protected-control
+    reference_answer: 受保护控制流相关 spec 和实现会说明，trap/syscall 返回用户态前必须推进保存的 sepc，否则会重复执行同一条 ecall 并再次陷入。
+- vars:
+    query: 主动让出 CPU 后为什么还要真的切到 next task
+    expected_source: task_switch
+    target_experiment: task-switch
+    reference_answer: task-switch 实验要求 yield 被当成一次真实调度事件处理；除了写回返回值，还必须更新 current 并切到下一个可运行任务。
+- vars:
+    query: 用户程序装载完后除了 ELF 段为什么还要准备用户栈
+    expected_source: vmspace
+    target_experiment: vmspace
+    reference_answer: vmspace 实验不只要求装载 ELF 段，还要建立用户栈和最小执行环境，否则用户程序无法按预期进入和运行。
+- vars:
+    query: stdin 空读如果被当成普通字符，最该回到哪段实现查
+    expected_source: procflow
+    target_experiment: procflow
+    reference_answer: 应优先命中 procflow 实验里 shell 的 stdin read / console_getchar 路径，因为问题直接落在空读结果被错误处理。
+- vars:
+    query: 目标线程退出后，waittid 靠什么把等待方叫醒
+    expected_source: concurrency
+    target_experiment: concurrency
+    reference_answer: 并发实验里的 waittid 机制会在目标线程退出后遍历或命中 waittid_waiters，并唤醒等待方返回退出码。

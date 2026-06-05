@@ -1,0 +1,11 @@
+{
+  "schema": "codex-fmstyle-run/v1",
+  "run_id": "fmstyle-full-dedup-20260511",
+  "target": "tgrcore",
+  "root": "<workspace>",
+  "workspace": "<workspace>/repro/codex-fmstyle-tgrcore-fmstyle-full-dedup-20260511/workspace/tgrcore",
+  "backend": "codex",
+  "uses_fmagent_framework": false,
+  "no_benchmark_input": true,
+  "started_at": "2026-05-11T12:02:11+08:00"
+}

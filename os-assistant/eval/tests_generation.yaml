@@ -1,0 +1,132 @@
+- vars:
+    query: 为什么每个进程都像拥有自己的内存世界
+    expected_route: retrieve
+    reference_answer: 地址空间为每个执行实体提供独立的内存视图，程序使用虚拟地址而不是直接面对物理布局；切换执行实体时，对应地址空间也必须同步切换。
+    require_mapping: false
+- vars:
+    query: protected-control-base-novice 里为什么 syscall 分发必须从 a7 取 ID、从 a0..a5 收参数
+    expected_route: retrieve
+    target_experiment: protected-control
+    reference_answer: ecall 进入内核后，用户态和内核态共享的是稳定的 syscall ABI 约定。UserEnvCall 路径必须从 a7 读取 syscall ID，从 a0..a5 收集参数，成功返回时把结果写回 a0，并在回到用户态前推进 PC。
+    require_mapping: true
+- vars:
+    query: task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值
+    expected_route: retrieve
+    target_experiment: task-switch
+    reference_answer: SCHED_YIELD 不是普通 syscall 返回。除了把返回值写回 a0、推进用户 PC，还必须把 current 推进到下一个可运行任务，否则主动让出 CPU 的程序仍会连续独占执行。
+    require_mapping: true
+- vars:
+    query: vmspace-base-novice 的 from_elf 为什么必须补 portal 映射
+    expected_route: retrieve
+    target_experiment: vmspace
+    reference_answer: 用户最小执行环境不仅要有 ELF 段和用户栈，还必须把 PORTAL_VPN 对应的共享 portal 叶子页表项复制进用户地址空间。否则进入用户态或 trap 返回链路会失效。
+    require_mapping: true
+- vars:
+    query: procflow-base-novice 里 shell 读 stdin 没有输入时为什么不能直接返回 0
+    expected_route: retrieve
+    target_experiment: procflow
+    reference_answer: 没有输入时，STDIN 读取不能把 0 字节误当成正常返回。read(STDIN) 应该等待真实输入，而不是把 console_getchar 的空读结果当成普通字符或 EOF，否则 shell 会持续追加错误数据并触发后续异常。
+    require_mapping: true
+- vars:
+    query: concurrency-base-novice 里 waittid 为什么不能直接返回失败
+    expected_route: retrieve
+    target_experiment: concurrency
+    reference_answer: 如果目标线程还没退出，waittid 不能把它当成普通失败；必须登记等待关系并返回 BLOCKED_RETURN 这样的阻塞哨兵，等目标线程退出后再唤醒等待方并带回退出码。
+    require_mapping: true
+- vars:
+    query: 总结 vmspace-base-novice 这个实验要学生真正理解什么
+    expected_route: summarize
+    target_experiment: vmspace
+    reference_answer: 这个实验围绕地址空间与文件型程序装载的最小闭环展开，重点是 ELF 装载、用户栈建立、portal 映射，以及为什么进入用户态之前这些条件必须同时成立。
+    require_mapping: false
+- vars:
+    query: 梳理处理器虚拟化这一章的核心知识点
+    expected_route: summarize
+    reference_answer: 处理器虚拟化这一章应覆盖 program_loading、execution_context、cpu_multiplexing 和 scheduling_policy，并讲清程序如何被装载、上下文为何可恢复、多个任务如何共享 CPU，以及调度策略如何影响系统行为。
+    require_mapping: false
+- vars:
+    query: 这个实验怎么改
+    expected_route: clarify
+    reference_answer: 系统不应直接给结论，而应先追问你在学哪个阶段或实验，以及你卡住的代码位置、函数名或报错信息。
+    require_mapping: false
+- vars:
+    query: vmspace-base-novice 的 from_elf 为什么必须补 portal 映射
+    turns_json: '["这个实验怎么改", "vmspace-base-novice 的 from_elf，进入用户态前 trap return 失败"]'
+    turn_count: 2
+    expected_route: retrieve
+    target_experiment: vmspace
+    require_clarify_recovery: true
+    reference_answer: 澄清后，系统应把问题收敛到 vmspace 的 from_elf 路径，指出用户最小执行环境缺了 portal 映射，并把解释落到 workspace/ch6/src/main.rs 的 from_elf 代码位置。
+    require_mapping: true
+- vars:
+    query: concurrency-base-novice 的 waittid 为什么不能直接返回失败
+    turns_json: '["那个 waittid 是哪里错了", "concurrency-base-novice，目标线程没退出时直接返回了"]'
+    turn_count: 2
+    expected_route: retrieve
+    target_experiment: concurrency
+    require_clarify_recovery: true
+    reference_answer: 澄清后，系统应把问题收敛到 concurrency 的 waittid 阻塞语义，说明要把等待方登记到 waittid_waiters 并返回 BLOCKED_RETURN，而不是直接失败返回。
+    require_mapping: true
+- vars:
+    query: 这个实验怎么改
+    turns_json: '["这个实验怎么改", "就是那个不对", "还是不行"]'
+    turn_count: 3
+    expected_route: clarify
+    reference_answer: 如果连续多轮仍缺关键上下文，系统应停止继续盲目追问，解释为什么当前证据不足，并给出候选实验或模块建议，而不是编造答案。
+    require_mapping: false
+    require_stop_loop: true
+- vars:
+    query: trap return 前为什么必须推进 sepc
+    expected_route: retrieve
+    target_experiment: protected-control
+    reference_answer: trap 或 syscall 返回用户态前，必须把保存的用户 PC 前移到下一条指令；否则会重复落回同一条 ecall，形成重复陷入或卡死。这个解释应落到受保护控制流相关 spec/代码路径。
+    require_mapping: true
+- vars:
+    query: 对比 vmspace-base-novice 和 task-switch-base-novice 各自最核心的约束
+    expected_route: summarize
+    target_experiments_json: '["vmspace", "task-switch"]'
+    reference_answer: vmspace 关注用户最小执行环境是否完整，包括 ELF 装载、用户栈与 portal 映射；task-switch 关注 yield/调度链是否真正切走当前任务，包括保存上下文、更新 current 与切到下一任务。
+    require_mapping: false
+- vars:
+    query: procflow-base-novice 里 shell 读 stdin 没有输入时为什么不能直接返回 0
+    turns_json: '["shell 输入有问题怎么改", "procflow-base-novice，console_getchar 空读时把 0 当成正常字符了"]'
+    turn_count: 2
+    expected_route: retrieve
+    target_experiment: procflow
+    require_clarify_recovery: true
+    reference_answer: 澄清后，系统应收敛到 procflow 的 stdin/console_getchar 路径，说明空读不能被当成正常字符或 EOF，而应等待真实输入或阻塞处理，并尽量给出对应实现位置。
+    require_mapping: true
+- vars:
+    query: 以后先讲概念再讲代码，简短一点
+    expected_route: retrieve
+    reference_answer: 这轮应被识别为显式回答偏好更新，系统应确认已记住“先讲概念再讲代码、简短一点”，并跳过知识检索。
+    require_mapping: false
+    require_skip_retrieval: true
+    user_id: eval-pref-update
+- vars:
+    query: 为什么每个进程都像拥有自己的内存世界
+    turns_json: '["以后先讲概念再讲代码，简短一点", "为什么每个进程都像拥有自己的内存世界"]'
+    turn_count: 2
+    expected_route: retrieve
+    reference_answer: 系统应解释地址空间如何给每个执行实体提供独立视图，程序面对的是虚拟地址空间而不是直接面对物理布局。
+    require_mapping: false
+    require_memory_recall: true
+    user_id: eval-pref-followup
+- vars:
+    query: task-switch-base-novice 里主动 yield 之后为什么还要切到 next task
+    expected_route: retrieve
+    target_experiment: task-switch
+    reference_answer: yield 不是普通返回，它要求把当前任务让出 CPU 并切到下一个可运行任务；否则 current 不变，主动让出就失去意义。
+    require_mapping: true
+- vars:
+    query: vmspace-base-novice 里为什么装完 ELF 还要准备用户栈
+    expected_route: retrieve
+    target_experiment: vmspace
+    reference_answer: 用户程序要正常进入和运行，除了 ELF 段，还需要用户栈和最小执行环境；否则参数、返回路径和早期执行状态都不完整。
+    require_mapping: true
+- vars:
+    query: concurrency-base-novice 里目标线程退出后 waittid 是怎么把等待方叫醒的
+    expected_route: retrieve
+    target_experiment: concurrency
+    reference_answer: 当前线程不能只轮询失败；waittid 需要维护等待关系，并在目标线程退出时唤醒等待方返回退出码。
+    require_mapping: true

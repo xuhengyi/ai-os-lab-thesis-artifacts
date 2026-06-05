@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+
+candidate-template/target/
+
+artifacts/*
+!artifacts/logs/
+!artifacts/logs/.gitkeep
+!artifacts/metrics/
+!artifacts/metrics/.gitkeep
+
+trial-workspaces/*
+!trial-workspaces/generated-rust-os/
+trial-workspaces/generated-rust-os/.rebuild/
+trial-workspaces/generated-rust-os/target/

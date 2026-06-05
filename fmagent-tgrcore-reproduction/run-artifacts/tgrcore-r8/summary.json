@@ -1,0 +1,24 @@
+{
+  "schema": "codex-fmstyle-merge/v1",
+  "run_dir": "<workspace>/repro/codex-fmstyle-tgrcore-fmstyle-full-dedup-20260511",
+  "unit_count": 811,
+  "batch_count": 102,
+  "completed_batches": 102,
+  "raw_rows": 822,
+  "merged_rows": 699,
+  "by_status": {
+    "confirmed_bug": 102,
+    "plausible_bug": 12,
+    "static_finding": 21,
+    "spec_gap": 12,
+    "test_gap": 7,
+    "not_bug": 545
+  },
+  "bug_like": 135,
+  "bug_like_by_class": {
+    "build_script": 7,
+    "support_library": 94,
+    "syscall_wrapper": 13,
+    "user_program": 21
+  }
+}

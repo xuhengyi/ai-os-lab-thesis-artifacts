@@ -1,0 +1,12 @@
+{
+  "schema": "codex-fmstyle-index/v1",
+  "root": "<workspace>/repro/codex-fmstyle-tgrcore-fmstyle-full-dedup-20260511/workspace/tgrcore",
+  "out": "<workspace>/repro/codex-fmstyle-tgrcore-fmstyle-full-dedup-20260511/workspace/tgrcore/codex_fmstyle",
+  "unit_count": 811,
+  "raw_unit_count": 2042,
+  "dedupe_identical": true,
+  "batch_size": 8,
+  "batch_count": 102,
+  "no_benchmark_input": true,
+  "uses_fmagent_framework": false
+}

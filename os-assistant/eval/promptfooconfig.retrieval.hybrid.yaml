@@ -1,0 +1,70 @@
+description: Current mainline vs baseline retrieval evaluation for the OS teaching assistant
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://providers/retrieval_provider.py
+    label: retrieval-current
+    config:
+      top_k: 24
+      rerank_k: 8
+      variant: optimized
+  - id: file://providers/retrieval_provider.py
+    label: retrieval-baseline
+    config:
+      top_k: 12
+      rerank_k: 4
+      variant: baseline
+
+tests: file://tests_retrieval.yaml
+
+defaultTest:
+  assert:
+    - type: javascript
+      metric: Hit@5
+      value: |
+        const payload = JSON.parse(output);
+        const ids = Array.isArray(payload.reranked_chunk_ids) ? payload.reranked_chunk_ids.slice(0, 5) : [];
+        const prefixes = Array.isArray(payload.accepted_source_prefixes) ? payload.accepted_source_prefixes : [String(context.vars.expected_source)];
+        return ids.some((id) => prefixes.some((prefix) => String(id).startsWith(String(prefix))));
+
+    - type: javascript
+      metric: Hit@1
+      value: |
+        const payload = JSON.parse(output);
+        if (!Array.isArray(payload.reranked_chunk_ids) || payload.reranked_chunk_ids.length === 0) return false;
+        const prefixes = Array.isArray(payload.accepted_source_prefixes) ? payload.accepted_source_prefixes : [String(context.vars.expected_source)];
+        return prefixes.some((prefix) => String(payload.reranked_chunk_ids[0]).startsWith(String(prefix)));
+
+    - type: javascript
+      metric: Context NonEmpty
+      value: |
+        const payload = JSON.parse(output);
+        return Array.isArray(payload.contexts) && payload.contexts.length > 0;
+
+    - type: javascript
+      metric: Retrieval Decision NonEmpty
+      value: |
+        const payload = JSON.parse(output);
+        const decision = payload.trace?.retrieval_decision || {};
+        return typeof decision.action === 'string' && decision.action.length > 0;
+
+    - type: javascript
+      metric: Plan Reason NonEmpty
+      value: |
+        const payload = JSON.parse(output);
+        const plan = payload.retrieval_plan || {};
+        return typeof plan.plan_reason === 'string' && plan.plan_reason.trim().length > 0;
+
+    - type: context-recall
+      metric: Context Recall
+      threshold: 0.65
+      provider: openai:chat:qwen-max-latest
+      value: "{{reference_answer}}"
+      contextTransform: "(() => { const payload = JSON.parse(output); return Array.isArray(payload.contexts) && payload.contexts.length > 0 ? payload.contexts : ['NO_CONTEXT_AVAILABLE']; })()"
+
+    - type: context-relevance
+      metric: Context Relevance
+      threshold: 0.5
+      provider: openai:chat:qwen-max-latest
+      contextTransform: "(() => { const payload = JSON.parse(output); return Array.isArray(payload.contexts) && payload.contexts.length > 0 ? payload.contexts : ['NO_CONTEXT_AVAILABLE']; })()"

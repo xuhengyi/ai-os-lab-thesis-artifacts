@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this artifact package, please cite it as below."
+title: "Spec-Centered Operating Systems Lab Thesis Artifacts"
+authors:
+  - family-names: "Xu"
+    given-names: "Hengyi"
+year: 2026
+repository-code: "https://github.com/xuhengyi/ai-os-lab-thesis-artifacts"
+license: "LicenseRef-multi-project"
+

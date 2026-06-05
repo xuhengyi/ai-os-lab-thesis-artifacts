@@ -1,0 +1,97 @@
+description: Current mainline vs baseline generation evaluation for the OS teaching assistant
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://providers/pipeline_provider.py
+    label: teaching-current
+    config:
+      variant: optimized
+  - id: file://providers/pipeline_provider.py
+    label: teaching-baseline
+    config:
+      variant: baseline
+
+tests: file://tests_generation.yaml
+
+defaultTest:
+  assert:
+    - type: javascript
+      metric: Route Match
+      value: |
+        const payload = JSON.parse(output);
+        return payload.route === context.vars.expected_route;
+
+    - type: javascript
+      metric: Evidence Contract
+      value: |
+        const payload = JSON.parse(output);
+        if (payload.route === 'clarify') return true;
+        return Array.isArray(payload.evidence_items) &&
+          payload.evidence_items.length > 0 &&
+          Array.isArray(payload.contexts) &&
+          payload.contexts.length > 0;
+
+    - type: javascript
+      metric: Implementation Mapping Contract
+      value: |
+        const payload = JSON.parse(output);
+        if (!context.vars.require_mapping || payload.route === 'clarify') return true;
+        return Array.isArray(payload.implementation_mapping) &&
+          payload.implementation_mapping.length > 0 &&
+          payload.implementation_mapping.some((item) => typeof item.path === 'string' && item.path.trim().length > 0);
+
+    - type: javascript
+      metric: Multi-turn Recovery
+      value: |
+        const payload = JSON.parse(output);
+        if (!context.vars.require_clarify_recovery) return true;
+        if (payload.route === 'clarify') return true;
+        return Array.isArray(payload.transcript) &&
+          payload.transcript.some((item) => item.route === 'clarify') &&
+          payload.transcript[payload.transcript.length - 1].route === payload.route;
+
+    - type: javascript
+      metric: Circuit Break Contract
+      value: |
+        const payload = JSON.parse(output);
+        if (!context.vars.require_stop_loop) return true;
+        return payload.route === 'clarify' &&
+          Array.isArray(payload.session_actions) &&
+          payload.session_actions.includes('stop_clarify_loop');
+
+    - type: javascript
+      metric: Skip Retrieval Contract
+      value: |
+        const payload = JSON.parse(output);
+        if (!context.vars.require_skip_retrieval) return true;
+        return payload.trace?.retrieval_decision?.action === 'skip' &&
+          Array.isArray(payload.session_actions) &&
+          payload.session_actions.includes('skip_retrieval');
+
+    - type: javascript
+      metric: Memory Recall Contract
+      value: |
+        const payload = JSON.parse(output);
+        if (!context.vars.require_memory_recall) return true;
+        return Array.isArray(payload.session_actions) &&
+          payload.session_actions.includes('memory_recalled');
+
+    - type: factuality
+      metric: Factuality
+      threshold: 0.75
+      provider: openai:chat:qwen-max-latest
+      value: "{{reference_answer}}"
+      transform: "JSON.parse(output).answer_text"
+
+    - type: llm-rubric
+      metric: Teaching Quality
+      threshold: 0.8
+      provider: openai:chat:qwen-max-latest
+      transform: "JSON.parse(output).answer_text"
+      value: |
+        PASS only if the answer behaves like a good OS teaching assistant:
+        - It correctly explains the core mechanism or asks for clarification instead of guessing.
+        - It is aligned with the reference answer.
+        - If REQUIRE_MAPPING is true, it must point to concrete code modules, functions, or tests.
+        - For multi-turn cases, it should use the clarified scope rather than staying generic.

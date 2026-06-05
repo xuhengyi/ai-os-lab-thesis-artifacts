@@ -1,0 +1,13 @@
+{
+  "schema": "codex-fmstyle-postaudit-merge/v1",
+  "completed_batches": 14,
+  "rows": 135,
+  "by_audit_status": {
+    "validated_bug": 91,
+    "duplicate": 18,
+    "not_bug": 1,
+    "likely_bug": 5,
+    "static_only": 17,
+    "weak_oracle": 3
+  }
+}
