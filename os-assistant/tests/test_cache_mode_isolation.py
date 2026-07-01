@@ -72,6 +72,34 @@ class CacheModeIsolationTests(unittest.TestCase):
 
         self.assertNotEqual(default_key, hint_key)
 
+    def test_answer_cache_key_differs_by_course_version(self) -> None:
+        assistant = TeachingAssistant()
+        result = RetrievalResult(
+            chunks=[_chunk()],
+            parents=[_parent()],
+            trace={},
+            selected_context_source="local_rag",
+        )
+        spring_state = SessionState(answer_mode="default", course_version="spring-2026")
+        fall_state = SessionState(answer_mode="default", course_version="fall-2026")
+
+        spring_key = assistant._answer_cache_key(
+            question="task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值？",
+            route="retrieve",
+            session_state=spring_state,
+            result=result,
+            profile=resolve_assistant_profile("optimized"),
+        )
+        fall_key = assistant._answer_cache_key(
+            question="task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值？",
+            route="retrieve",
+            session_state=fall_state,
+            result=result,
+            profile=resolve_assistant_profile("optimized"),
+        )
+
+        self.assertNotEqual(spring_key, fall_key)
+
 
 if __name__ == "__main__":
     unittest.main()

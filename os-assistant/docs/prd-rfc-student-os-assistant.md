@@ -1,9 +1,15 @@
 # OS-Assistant Student Product PRD + RFC
 
-Status: Draft v1
+Status: Historical draft v1
 Audience: Product, Frontend, Backend, Retrieval/ML, Teaching Staff
 Author: Codex
 Date: 2026-04-10
+
+> Historical note:
+> This document captures the pre-June design target and contains statements
+> about gaps that were later closed in the final student-product convergence.
+> For the current shipped state, use `../README.md` and
+> `../../docs/june-report-verification.md` as the authoritative entry points.
 
 ## 1. Document Purpose
 

@@ -29,6 +29,19 @@ Start from the directory that matches the thesis chapter you want to inspect:
 
 For a compact reproduction checklist, see `REPRODUCING.md`.
 
+## June Report Verification
+
+For the June technical report, use `docs/june-report-verification.md` as the
+entry point. It maps each public claim to the corresponding directory, command,
+test, or API surface in this repository.
+
+Recommended verification order:
+
+1. Read `os-assistant/README.md` for the final student-product scope.
+2. Run the minimal public checks in `docs/june-report-verification.md`.
+3. Use `REPRODUCING.md` for full reruns that require external assets or API
+   keys.
+
 ## Publication Boundary
 
 Included:
@@ -48,4 +61,3 @@ Excluded:
 
 This is a multi-project artifact bundle. Subprojects keep their own license and
 third-party notices. See `LICENSES.md` before reusing code across directories.
-

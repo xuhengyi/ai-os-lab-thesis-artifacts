@@ -55,6 +55,8 @@ class StudentProductApiTests(unittest.TestCase):
         self.original_ensure_index = self.assistant._ensure_index
         self.original_prewarm = self.assistant.prewarm
         self.original_teacher_config = self.assistant.teacher_config
+        self.original_handle_message = self.assistant.handle_message
+        self.original_runtime_status = self.assistant.runtime_status
 
         self.assistant.store = SessionStore(Path(self.tempdir.name) / "sessions.sqlite3")
         self.assistant.memory_manager.store = self.assistant.store
@@ -104,6 +106,8 @@ class StudentProductApiTests(unittest.TestCase):
         self.assistant._ensure_index = self.original_ensure_index  # type: ignore[method-assign]
         self.assistant.prewarm = self.original_prewarm  # type: ignore[assignment]
         self.assistant.teacher_config = self.original_teacher_config
+        self.assistant.handle_message = self.original_handle_message  # type: ignore[method-assign]
+        self.assistant.runtime_status = self.original_runtime_status  # type: ignore[method-assign]
 
     def test_root_serves_student_ui(self) -> None:
         response = self.client.get("/")
@@ -120,6 +124,22 @@ class StudentProductApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Teaching Dashboard", response.text)
         self.assertIn("Question Types", response.text)
+
+    def test_healthz_exposes_runtime_status(self) -> None:
+        self.assistant.runtime_status = lambda: {  # type: ignore[assignment]
+            "index": {"ready": True, "stale": False},
+            "prewarm": {"attempted": True, "ok": True},
+            "cache": {"retrieval_hits": 2, "answer_hits": 1},
+            "models": {"answer_model": "stub-answer", "fallback_model": ""},
+        }
+
+        response = self.client.get("/healthz")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["status"], "ok")
+        self.assertTrue(payload["index"]["ready"])
+        self.assertEqual(payload["cache"]["answer_hits"], 1)
 
     def test_catalog_endpoint_returns_labs_and_prompts(self) -> None:
         response = self.client.get("/v1/catalog/labs")
@@ -157,6 +177,66 @@ class StudentProductApiTests(unittest.TestCase):
         self.assertEqual(payload["state"]["manual_answer_mode"], "hint_only")
         self.assertEqual(payload["state"]["course_version"], "spring-2026")
         self.assertEqual(payload["state"]["context_source"], "manual")
+
+    def test_message_endpoint_returns_turn_record(self) -> None:
+        created = self.client.post("/v1/sessions", json={})
+        self.assertEqual(created.status_code, 200)
+        session_id = created.json()["session_id"]
+
+        def _stub_handle_message(session_id_arg: str, message: str, variant: str = "optimized") -> object:
+            self.assertEqual(session_id_arg, session_id)
+            self.assertEqual(message, "task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值？")
+            self.assertEqual(variant, "optimized")
+            return {
+                "turn_id": "turn-001",
+                "session_id": session_id,
+                "turn_index": 0,
+                "user_message": message,
+                "assistant_answer": {
+                    "route": "retrieve",
+                    "direct_answer": "先看调度事件，再看返回值。",
+                    "concept_explanation": "这个问题需要同时看系统调用返回值和调度器状态转换。",
+                    "summary": "不能只写回返回值，还要把 yield 语义传给调度器。",
+                    "course_mapping": "这对应 task-switch 实验里的调度切换语义。",
+                    "answer_mode": "debug_workflow",
+                    "course_version": "teacher-2026",
+                    "confidence": "medium",
+                    "context_inference": {
+                        "stage": "stage3_task_switch",
+                        "experiment": "task-switch",
+                        "artifact_kind": "experiment",
+                        "artifact_id": "task-switch",
+                        "task_type": "debug",
+                        "source": "explicit",
+                        "confidence": "high",
+                        "rationale": "用户问题显式给出了实验和调试场景。",
+                    },
+                },
+                "session_state_snapshot": {
+                    "answer_mode": "debug_workflow",
+                    "course_version": "teacher-2026",
+                    "current_stage": "stage3_task_switch",
+                    "current_artifact_kind": "experiment",
+                    "current_artifact_id": "task-switch",
+                    "context_source": "explicit",
+                },
+                "retrieval_trace": {"route": "retrieve"},
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+
+        self.assistant.handle_message = _stub_handle_message  # type: ignore[assignment]
+
+        response = self.client.post(
+            f"/v1/sessions/{session_id}/messages",
+            json={"message": "task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值？"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["session_id"], session_id)
+        self.assertEqual(payload["assistant_answer"]["answer_mode"], "debug_workflow")
+        self.assertEqual(payload["assistant_answer"]["course_version"], "teacher-2026")
+        self.assertEqual(payload["session_state_snapshot"]["current_artifact_id"], "task-switch")
 
     def test_instructor_config_can_roundtrip(self) -> None:
         initial = self.client.get("/v1/instructors/config")

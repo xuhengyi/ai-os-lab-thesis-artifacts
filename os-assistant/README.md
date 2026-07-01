@@ -68,6 +68,7 @@ make demo-run
 ```
 
 完整命令集、四个推荐问题和预期命中路径见 [`docs/demo-runbook.md`](docs/demo-runbook.md)。
+如果要对照六月技术报告逐项核验当前仓库，先看 [`../docs/june-report-verification.md`](../docs/june-report-verification.md)。
 `scripts/demo_env.sh` 会读取当前 shell 或 `.env` 中的 `OPENAI_API_KEY` / `DEEPSEEK_API_KEY`，不要把密钥写入仓库文件。
 `demo-ask` 默认输出连续自然语言课堂讲解，并在等待模型时只显示简短中文进度；需要调试完整结构化字段时再用 `make demo-ask-json`。
 答辩产品形态优先使用 `make demo-product-replay` 复现已录 demo，用 `make demo-product-ask Q="..."` 做现场单问，用 `make demo-product-chat` 做连续交互。Codex / Claude Code 等 agent 工具可按 [`docs/agent-demo-prompt.md`](docs/agent-demo-prompt.md) 约束调用这些命令。
@@ -80,6 +81,13 @@ make setup
 ```
 
 评测依赖 `Node.js`，`make eval` 会通过 `npx` 拉起 `promptfoo`。
+
+最小公开核验入口：
+
+```bash
+make test-http-smoke
+make test
+```
 
 ### 2. 配置环境变量
 
@@ -99,7 +107,9 @@ make build
 ```
 
 如果已经准备好本地 `data/`，可以跳过这一步。
-如果没有本地课程资料，目前暂时无法直接重建索引；后续会补充可直接下载的 demo 数据或预构建索引包。
+公开源码仓库默认不附带 `data/`、预构建索引和私有课程资料。
+如果你只想核验产品入口、API 契约和六月报告里的主链路，可以直接运行 `make test-http-smoke` 和 `make test`。
+如果你要重建现场 demo 所用索引，则需要准备本地课程资料与上游参考仓库，再执行 `make build` 或 `make demo-build`。
 
 ### 4. 启动服务
 
@@ -122,6 +132,7 @@ make eval
 ```
 
 这会顺序执行模型预检、retrieval 评测、generation 评测和结果汇总。
+评测原始 JSON 输出会写入本地 `eval/results/`；该目录默认不提交到 Git。
 
 ### 7. 运行产品体验验收
 
@@ -159,6 +170,7 @@ make ask
 - `POST /v1/sessions`
 - `GET /v1/sessions`
 - `GET /v1/sessions/{session_id}`
+- `POST /v1/sessions/{session_id}/messages`
 - `GET /v1/sessions/{session_id}/turns`
 - `PATCH /v1/sessions/{session_id}/context`
 - `GET /v1/catalog/labs`
@@ -186,7 +198,8 @@ make ask
 
 - demo 语料索引规模：`285 docs / 2942 chunks`
 - demo embedding：`hashing:512`，避免现场依赖 HuggingFace 下载
-- 单测：`39` 个，全部通过
+- 最小 HTTP 烟测：可通过 `make test-http-smoke` 自动核验
+- 单测：可通过 `make test` 运行当前完整测试集
 - 已交付学生页、教师 dashboard、教师配置 API、学生学习档案 API
 - 学生页已支持：
   - `Student ID`
@@ -225,6 +238,8 @@ make persona-review
 - generation case 通过率：`70%` vs `45%`
 - `llm-rubric` 回答质量评分：`0.895` vs `0.765`
 - retrieval `Hit@1`：`77.8%` vs `61.1%`
+
+这些结果对应的原始评测输出由 `make eval` 在本地生成到 `eval/results/`，仓库默认不提交模型调用结果文件。
 
 ## 数据来源
 

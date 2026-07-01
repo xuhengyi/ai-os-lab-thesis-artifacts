@@ -4,6 +4,38 @@ This repository is designed for inspection first and full reruns second. Some
 experiments require a RISC-V/QEMU toolchain, an LLM API key, or external course
 assets.
 
+## Prerequisites
+
+| Requirement | Used by | Notes |
+| --- | --- | --- |
+| Python 3 | All subprojects | Install dependencies from each subproject before running commands. |
+| Node.js | `os-assistant` eval | `make eval` uses `npx promptfoo@0.121.3`. |
+| QEMU / RISC-V toolchain | `phase-b`, `phase-c` full reruns | Needed for full OS validation and runtime rebuilds. |
+| LLM API key | `os-assistant`, FM-Agent-Light | Set `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in the shell or local `.env`. |
+| External course assets | `os-assistant` demo/index rebuild | The public source repo excludes local `data/` and private teaching assets. |
+
+## Reproduction Modes
+
+### Minimal Public Checks
+
+Use these when you want to verify the repository structure and the final
+student-product API surface without rebuilding every private or heavyweight
+artifact.
+
+```bash
+cd os-assistant
+make test-http-smoke
+make test
+```
+
+For the June report specifically, follow `docs/june-report-verification.md`.
+
+### Full Reruns
+
+Use the commands below when you want to regenerate artifacts end-to-end. Full
+reruns may require local course materials, upstream repositories, model access,
+or binary runtime assets that are intentionally excluded from this Git bundle.
+
 ## Phase B: Spec To Rust OS
 
 ```bash
@@ -65,3 +97,24 @@ Set `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` in the shell or `.env`. Do not commit
 private key files. The local `data/` directory is intentionally ignored and can
 be rebuilt from course assets.
 
+Public verification path:
+
+```bash
+cd os-assistant
+make test-http-smoke
+make test
+```
+
+Full June demo path:
+
+```bash
+cd os-assistant
+make demo-env
+make demo-build
+make demo-run
+make persona-review
+```
+
+`make build` and `make demo-build` require the local course asset set used to
+populate `data/`. The repository keeps the source code and rebuild scripts, but
+not the generated indexes or private teaching corpora.

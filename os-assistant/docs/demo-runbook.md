@@ -17,7 +17,7 @@ make demo-status
 - `demo-env` 显示 `model=deepseek-v4-pro`、`base_url=https://api.deepseek.com`、`api_key=set`。
 - `demo-build` 成功构建本地可重建索引。
 - `demo-status` 显示 `ready=true`、`stale=false`、`embedding_backend=hashing:512`。
-- 当前实测索引规模：`285 docs / 2943 chunks`。
+- 当前实测索引规模：`285 docs / 2942 chunks`。
 
 ## 2. 快速看召回质量
 
@@ -82,11 +82,13 @@ python3 scripts/render_product_demo_video.py \
   --output demo_recordings/product_demo_20260530.mp4
 ```
 
-当前已生成的答辩材料：
+推荐生成的本地答辩材料：
 
 - `demo_recordings/product_demo_20260530.mp4`
 - `demo_recordings/product_demo_20260530_terminal.clean.txt`
 - `demo_recordings/product_demo_20260530_events.json`
+
+这些文件属于本地生成产物，默认不随源码仓库提交；如需公开发布，请通过 release asset 或本地重新生成。
 
 答辩现场建议：实时展示 `demo-ask` 或检索对比来证明系统活着；完整模型回答优先播放这段 MP4，因为 DeepSeek 首次生成可能接近 1 分钟。
 

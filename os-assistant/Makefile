@@ -5,7 +5,7 @@ PROMPTFOO ?= npx promptfoo@0.121.3
 PROMPTFOO_FLAGS ?= --no-cache
 Q ?= task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值
 
-.PHONY: setup build run ask course-wiki demo-env demo-status demo-build demo-ask demo-ask-json demo-product-replay demo-product-ask demo-product-chat demo-product-video demo-run demo-stop eval persona-review clean
+.PHONY: setup build run ask test test-http-smoke course-wiki demo-env demo-status demo-build demo-ask demo-ask-json demo-product-replay demo-product-ask demo-product-chat demo-product-video demo-run demo-stop eval persona-review clean
 
 setup:
 	@$(PYTHON) -m pip install -r requirements.txt
@@ -18,6 +18,12 @@ run:
 
 ask:
 	@$(PYTHON) -m src.pipeline --question "task-switch-base-novice 里 SCHED_YIELD 为什么不能只写回返回值"
+
+test:
+	@$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+test-http-smoke:
+	@$(PYTHON) -m unittest discover -s tests -p 'test_student_product_api.py'
 
 course-wiki:
 	@$(PYTHON) -m src.course_wiki_builder \
